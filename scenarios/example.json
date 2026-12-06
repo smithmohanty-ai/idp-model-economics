@@ -1,0 +1,15 @@
+{
+  "_note": "Illustrative inputs, not measurements. Replace with your own scored runs (cost/doc, STP) and your own labor and error costs.",
+  "assumptions": {
+    "review_minutes_per_doc": 2.5,
+    "reviewer_cost_per_hour": 40,
+    "cost_per_escaped_error": 25,
+    "monthly_volume": 200000
+  },
+  "options": [
+    {"name": "rules only", "inference_cost_per_doc": 0.0, "stp_rate": 0.50, "escaped_error_rate": 0.08},
+    {"name": "small model", "inference_cost_per_doc": 0.0008, "stp_rate": 0.70, "escaped_error_rate": 0.03},
+    {"name": "large model", "inference_cost_per_doc": 0.0090, "stp_rate": 0.85, "escaped_error_rate": 0.01},
+    {"name": "small model + large model on low confidence", "inference_cost_per_doc": 0.0030, "stp_rate": 0.83, "escaped_error_rate": 0.012}
+  ]
+}
