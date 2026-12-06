@@ -1,11 +1,11 @@
 # idp-model-economics
 
-Which model should run your document extraction? The answer is rarely "the most accurate" or "the cheapest". It is the one with the lowest **total cost per document**, once you count the people who review what the model wasn't sure about and the errors that slip through.
+This repo picks the model for document extraction by total cost per document: inference, plus the people who review what the model wasn't sure about, plus the errors that slip through.
 
 This repo does two things:
 
-1. **Benchmark** extractors on the same labelled set: field accuracy, document accuracy, cost per document, cost per *correct* document, and latency. Runs are recorded, so a paid model run happens once and can be re-scored when prices change.
-2. **Price in the humans** with a small total-cost model:
+1. It benchmarks extractors on the same labelled set: field accuracy, document accuracy, cost per document, cost per *correct* document, and latency. Runs are recorded, so a paid model run happens once and can be re-scored when prices change.
+2. It adds the cost of people with a small total-cost model:
 
 ```
 cost / doc = inference + (1 − STP rate) × review cost + escaped-error rate × cost of an error
@@ -42,18 +42,18 @@ pytest
 |---|---|---|---|---|
 | rules-baseline | 75% | 94% | $0 | $0 |
 
-## Why total cost, not inference cost
+## Total cost compared with inference cost
 
-Output of `idp-econ tco scenarios/example.json`. **These inputs are illustrative, not measurements**: replace them with your own scored runs and your own labor and error costs.
+Output of `idp-econ tco scenarios/example.json`. These inputs are illustrative assumptions. Replace them with your own scored runs and your own labor and error costs.
 
 | option | inference | review labor | escaped errors | total / doc |
 |---|---|---|---|---|
-| large model | $0.0090 | $0.2500 | $0.2500 | **$0.5090** |
-| small model + large model on low confidence | $0.0030 | $0.2833 | $0.3000 | **$0.5863** |
-| small model | $0.0008 | $0.5000 | $0.7500 | **$1.2508** |
-| rules only | $0.0000 | $0.8333 | $2.0000 | **$2.8333** |
+| large model | $0.0090 | $0.2500 | $0.2500 | $0.5090 |
+| small model + large model on low confidence | $0.0030 | $0.2833 | $0.3000 | $0.5863 |
+| small model | $0.0008 | $0.5000 | $0.7500 | $1.2508 |
+| rules only | $0.0000 | $0.8333 | $2.0000 | $2.8333 |
 
-With these assumptions inference is under 2% of total cost for every option. Review labor and escaped errors decide the ranking, so a model change is worth making when it moves STP or error rates, even at a higher token price. Change the assumptions (lower review cost, near-zero error cost) and the cascade or the small model can win: the point of the tool is to make that trade-off explicit.
+With these assumptions inference is under 2% of total cost for every option. Review labor and escaped errors decide the ranking, so a model change is worth making when it moves STP or error rates, even at a higher token price. With a lower review cost or a near-zero error cost, the cascade or the small model can come out ahead, and the tool shows by how much.
 
 ## Layout
 
@@ -65,3 +65,9 @@ With these assumptions inference is under 2% of total cost for every option. Rev
 ## License
 
 MIT
+
+## Docs
+
+- [docs/overview.md](docs/overview.md): how the benchmark and the total-cost model work, with diagrams. Also as a [PDF](docs/idp-model-economics-overview.pdf) and [slides](docs/idp-model-economics-overview.pptx).
+- [docs/running-it.md](docs/running-it.md): what a real model decision needs.
+- [src/idp_model_economics/README.md](src/idp_model_economics/README.md): module by module. [tests/README.md](tests/README.md): what each test checks.
