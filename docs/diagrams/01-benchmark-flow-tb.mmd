@@ -1,0 +1,7 @@
+flowchart TB
+  D[(Labelled set<br/>data/invoices.jsonl)] --> R[idp-econ run<br/>rules or anthropic:model]
+  R --> P[(predictions/*.jsonl<br/>fields, tokens, latency)]
+  P --> S[idp-econ score<br/>+ pricing.json]
+  S --> T[Accuracy, cost per doc,<br/>cost per correct doc, p50 latency]
+  T --> O[idp-econ tco<br/>scenario: STP, escaped errors,<br/>review minutes, error cost]
+  O --> C[Total cost per document<br/>and per month]
