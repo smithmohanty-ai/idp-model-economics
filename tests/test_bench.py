@@ -83,3 +83,35 @@ def test_tco_review_labor_can_outweigh_inference():
 def test_example_scenario_loads():
     a, opts = economics.load_scenario(Path(__file__).resolve().parent.parent / "scenarios" / "example.json")
     assert len(opts) == 4 and a.monthly_volume > 0
+
+
+@pytest.mark.parametrize("kwargs, match", [
+    ({"stp_rate": 85, "escaped_error_rate": 0.01}, "stp_rate"),            # percent typed instead of a share
+    ({"stp_rate": 0.9, "escaped_error_rate": -0.01}, "escaped_error_rate"),
+    ({"stp_rate": 0.5, "escaped_error_rate": 0.6}, "cannot exceed stp_rate"),
+])
+def test_option_rejects_impossible_rates(kwargs, match):
+    with pytest.raises(ValueError, match=match):
+        economics.Option("bad", 0.001, **kwargs)
+
+
+def test_option_rejects_negative_inference_cost():
+    with pytest.raises(ValueError, match="inference_cost_per_doc"):
+        economics.Option("bad", -0.01, stp_rate=0.5, escaped_error_rate=0.0)
+
+
+def test_assumptions_reject_negative_inputs():
+    with pytest.raises(ValueError, match="reviewer_cost_per_hour"):
+        economics.Assumptions(review_minutes_per_doc=2, reviewer_cost_per_hour=-40,
+                              cost_per_escaped_error=25, monthly_volume=1000)
+
+
+def test_load_scenario_names_the_bad_option(tmp_path):
+    bad = {"assumptions": {"review_minutes_per_doc": 2, "reviewer_cost_per_hour": 40,
+                           "cost_per_escaped_error": 25, "monthly_volume": 1000},
+           "options": [{"name": "typo", "inference_cost_per_doc": 0.001,
+                        "stp_rate": 85, "escaped_error_rate": 0.01}]}
+    path = tmp_path / "s.json"
+    path.write_text(json.dumps(bad))
+    with pytest.raises(ValueError, match="option 'typo'"):
+        economics.load_scenario(path)

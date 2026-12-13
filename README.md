@@ -46,6 +46,8 @@ pytest
 
 Output of `idp-econ tco scenarios/example.json`. These inputs are illustrative assumptions. Replace them with your own scored runs and your own labor and error costs.
 
+Rates in a scenario are shares between 0 and 1 (write 85% STP as `0.85`), and `escaped_error_rate` cannot be larger than `stp_rate`, because only auto-approved documents can let an error escape. Costs, minutes and volume must be zero or more. `idp-econ tco` refuses a scenario that breaks these rules and names the option at fault, rather than printing a ranking built on a typo.
+
 | option | inference | review labor | escaped errors | total / doc |
 |---|---|---|---|---|
 | large model | $0.0090 | $0.2500 | $0.2500 | $0.5090 |
