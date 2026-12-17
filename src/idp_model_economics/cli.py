@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from . import bench, economics
@@ -37,7 +38,11 @@ def main(argv: list[str] | None = None) -> int:
         for path in args.predictions:
             preds = bench.load_jsonl(path)
             name = preds[0]["extractor"] if preds else ""
-            scores.append(bench.score(preds, labels, bench.Pricing(**prices.get(name, {}))))
+            pricing = bench.Pricing(**prices[name]) if name in prices else None
+            result = bench.score(preds, labels, pricing)
+            if result.cost_per_doc is None:
+                print(f"warning: no pricing for {name!r}, so its cost is shown as n/a", file=sys.stderr)
+            scores.append(result)
         print(bench.markdown_table(scores))
     elif args.cmd == "tco":
         a, opts = economics.load_scenario(args.scenario)

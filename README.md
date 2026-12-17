@@ -36,6 +36,8 @@ pytest
 {"anthropic:claude-haiku-5-5": {"input_per_mtok": 0.0, "output_per_mtok": 0.0}}
 ```
 
+The zeros are placeholders, so replace them before you score. If a run used tokens and its extractor name is missing from `pricing.json`, `idp-econ score` prints a warning and shows its cost as `n/a`, so a paid model never looks free because of a typo.
+
 ## Baseline result (12 synthetic invoices)
 
 | extractor | doc accuracy | field accuracy | cost / doc | cost / correct doc |

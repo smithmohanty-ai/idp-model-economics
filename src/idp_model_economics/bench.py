@@ -50,15 +50,19 @@ class Score:
     field_accuracy: float
     doc_accuracy: float
     errors: int
-    cost_per_doc: float
+    cost_per_doc: float | None  # None: tokens were used but no price was given
     cost_per_correct_doc: float | None
     p50_latency_ms: float
     per_field: dict[str, float]
 
 
-def score(predictions: list[dict], labels: dict[str, dict], pricing: Pricing) -> Score:
+def score(predictions: list[dict], labels: dict[str, dict], pricing: Pricing | None) -> Score:
     hits = {f: 0 for f in FIELDS}
     docs_ok = 0
+    # Tokens without a price mean the cost is unknown. Reporting $0 would rank a paid model as free.
+    priced = pricing is not None or not any(
+        p.get("input_tokens", 0) or p.get("output_tokens", 0) for p in predictions)
+    pricing = pricing or Pricing()
     cost = 0.0
     lat = []
     for p in predictions:
@@ -76,18 +80,21 @@ def score(predictions: list[dict], labels: dict[str, dict], pricing: Pricing) ->
         field_accuracy=round(sum(hits.values()) / (n * len(FIELDS)), 3),
         doc_accuracy=round(docs_ok / n, 3),
         errors=sum(1 for p in predictions if p.get("error")),
-        cost_per_doc=cost / n,
-        cost_per_correct_doc=(cost / docs_ok) if docs_ok else None,
+        cost_per_doc=cost / n if priced else None,
+        cost_per_correct_doc=(cost / docs_ok) if priced and docs_ok else None,
         p50_latency_ms=round(statistics.median(lat), 2) if lat else 0.0,
         per_field={f: round(hits[f] / n, 3) for f in FIELDS},
     )
+
+
+def _usd(v: float | None) -> str:
+    return "n/a" if v is None else f"${v:.5f}"
 
 
 def markdown_table(scores: list[Score]) -> str:
     rows = ["| extractor | doc accuracy | field accuracy | cost / doc | cost / correct doc | p50 latency |",
             "|---|---|---|---|---|---|"]
     for s in scores:
-        cpc = "n/a" if s.cost_per_correct_doc is None else f"${s.cost_per_correct_doc:.5f}"
         rows.append(f"| {s.extractor} | {s.doc_accuracy:.0%} | {s.field_accuracy:.0%} | "
-                    f"${s.cost_per_doc:.5f} | {cpc} | {s.p50_latency_ms:.0f} ms |")
+                    f"{_usd(s.cost_per_doc)} | {_usd(s.cost_per_correct_doc)} | {s.p50_latency_ms:.0f} ms |")
     return "\n".join(rows)

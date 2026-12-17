@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from idp_model_economics import bench, economics
+from idp_model_economics import bench, cli, economics
 from idp_model_economics.extractors import AnthropicExtractor, RulesExtractor, parse_json_fields
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "invoices.jsonl"
@@ -115,3 +115,39 @@ def test_load_scenario_names_the_bad_option(tmp_path):
     path.write_text(json.dumps(bad))
     with pytest.raises(ValueError, match="option 'typo'"):
         economics.load_scenario(path)
+
+
+def _one_doc(tokens=1_000_000):
+    labels = {"d1": dict.fromkeys(("invoice_number", "invoice_date", "vendor", "total"), "x")}
+    preds = [{"id": "d1", "extractor": "anthropic:m", "fields": labels["d1"], "input_tokens": tokens}]
+    return preds, labels
+
+
+def test_unpriced_model_cost_is_unknown_not_free():
+    preds, labels = _one_doc()
+    s = bench.score(preds, labels, None)
+    assert s.cost_per_doc is None and s.cost_per_correct_doc is None
+    assert "$" not in bench.markdown_table([s])
+
+
+def test_no_tokens_costs_zero_without_pricing():
+    preds, labels = _one_doc(tokens=0)
+    assert bench.score(preds, labels, None).cost_per_doc == 0.0
+
+
+def test_cli_score_warns_when_pricing_is_missing(tmp_path, capsys):
+    preds, labels = _one_doc()
+    data, pred, prices = tmp_path / "d.jsonl", tmp_path / "p.jsonl", tmp_path / "prices.json"
+    data.write_text(json.dumps({"id": "d1", "labels": labels["d1"]}))
+    pred.write_text(json.dumps(preds[0]))
+    prices.write_text(json.dumps({"anthropic:typo": {"input_per_mtok": 2.0}}))
+    cmd = ["score", str(pred), "--data", str(data), "--pricing", str(prices)]
+
+    assert cli.main(cmd) == 0
+    captured = capsys.readouterr()
+    assert "n/a" in captured.out and "anthropic:m" in captured.err
+
+    prices.write_text(json.dumps({"anthropic:m": {"input_per_mtok": 2.0}}))
+    assert cli.main(cmd) == 0
+    captured = capsys.readouterr()
+    assert "$2.00000" in captured.out and captured.err == ""
