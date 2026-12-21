@@ -19,6 +19,15 @@ def test_rules_baseline_scores_on_sample(tmp_path):
     assert s.cost_per_doc == 0.0
 
 
+@pytest.mark.parametrize("text", [
+    "From: Example Co\nDue Date: 2026-11-30\nInvoice Date: 2026-10-31\nTotal: $100.00\n",
+    "From: Example Co\nInvoice Date: 2026-10-31\nDue Date: 2026-11-30\nTotal: $100.00\n",
+    "From: Example Co\nPayment Due Date: 2026-11-30\nDate: 10/31/2026\nTotal: $100.00\n",
+])
+def test_rules_invoice_date_ignores_due_date(text):
+    assert RulesExtractor().extract(text).fields["invoice_date"] == "2026-10-31"
+
+
 def test_pricing_math():
     p = bench.Pricing(input_per_mtok=3.0, output_per_mtok=15.0)
     assert p.cost(1_000_000, 0) == pytest.approx(3.0)

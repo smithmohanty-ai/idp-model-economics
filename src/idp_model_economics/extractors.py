@@ -53,7 +53,8 @@ class RulesExtractor:
         m = re.search(r"Invoice\s*(?:No\.?|Number|#)\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{2,})", text, re.I) \
             or re.search(r"\b(INV-?\d{3,})\b", text, re.I)
         out["invoice_number"] = m.group(1).upper() if m else None
-        m = re.search(r"Date\s*:\s*([^\n]+)", text, re.I)
+        # Line-anchored so "Due Date:" or "Payment Due Date:" is never read as the invoice date.
+        m = re.search(r"^\s*(?:Invoice\s+)?Date\s*:\s*([^\n]+)", text, re.I | re.M)
         out["invoice_date"] = _date(m.group(1)) if m else None
         m = re.search(r"^(?:From|Vendor|Supplier)\s*:\s*(.+)$", text, re.I | re.M)
         out["vendor"] = m.group(1).strip() if m else next((ln.strip() for ln in text.splitlines() if ln.strip()), None)
