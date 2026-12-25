@@ -160,3 +160,20 @@ def test_cli_score_warns_when_pricing_is_missing(tmp_path, capsys):
     assert cli.main(cmd) == 0
     captured = capsys.readouterr()
     assert "$2.00000" in captured.out and captured.err == ""
+
+
+def test_score_rejects_predictions_from_another_dataset():
+    preds, labels = _one_doc()
+    preds[0]["id"] = "other-7"
+    with pytest.raises(ValueError, match="other-7"):
+        bench.score(preds, labels, None)
+
+
+def test_cli_score_warns_when_a_run_covers_part_of_the_dataset(tmp_path, capsys):
+    preds, labels = _one_doc(tokens=0)
+    data, pred = tmp_path / "d.jsonl", tmp_path / "p.jsonl"
+    data.write_text("\n".join(json.dumps({"id": i, "labels": labels["d1"]}) for i in ("d1", "d2")))
+    pred.write_text(json.dumps(preds[0]))
+
+    assert cli.main(["score", str(pred), "--data", str(data)]) == 0
+    assert "covers 1 of 2 labelled documents" in capsys.readouterr().err

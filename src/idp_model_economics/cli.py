@@ -40,6 +40,10 @@ def main(argv: list[str] | None = None) -> int:
             name = preds[0]["extractor"] if preds else ""
             pricing = bench.Pricing(**prices[name]) if name in prices else None
             result = bench.score(preds, labels, pricing)
+            covered = len({p["id"] for p in preds})
+            if covered < len(labels):
+                print(f"warning: {path} covers {covered} of {len(labels)} labelled documents, "
+                      "so its accuracy is over those documents only", file=sys.stderr)
             if result.cost_per_doc is None:
                 print(f"warning: no pricing for {name!r}, so its cost is shown as n/a", file=sys.stderr)
             scores.append(result)

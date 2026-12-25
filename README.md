@@ -38,6 +38,8 @@ pytest
 
 The zeros are placeholders, so replace them before you score. If a run used tokens and its extractor name is missing from `pricing.json`, `idp-econ score` prints a warning and shows its cost as `n/a`, so a paid model never looks free because of a typo.
 
+Scoring also checks that a run matches the dataset. A prediction whose id has no label stops the score with an error naming the ids, and a run that covers only part of the labelled set (for example one interrupted halfway) prints a warning, because its accuracy is not comparable with a full run.
+
 ## Baseline result (12 synthetic invoices)
 
 | extractor | doc accuracy | field accuracy | cost / doc | cost / correct doc |

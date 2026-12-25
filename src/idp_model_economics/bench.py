@@ -57,6 +57,11 @@ class Score:
 
 
 def score(predictions: list[dict], labels: dict[str, dict], pricing: Pricing | None) -> Score:
+    unknown = sorted({p["id"] for p in predictions} - labels.keys())
+    if unknown:
+        # A run recorded against another dataset must not be scored as if it matched this one.
+        shown = ", ".join(unknown[:5]) + (" ..." if len(unknown) > 5 else "")
+        raise ValueError(f"{len(unknown)} prediction id(s) have no label in this dataset: {shown}")
     hits = {f: 0 for f in FIELDS}
     docs_ok = 0
     # Tokens without a price mean the cost is unknown. Reporting $0 would rank a paid model as free.
