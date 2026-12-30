@@ -130,6 +130,10 @@ def parse_json_fields(raw: str) -> tuple[dict[str, str | None], str | None]:
                 v = _money(str(v).replace("$", ""))
             except ValueError:
                 v = None
+        elif v is not None and f == "invoice_date":
+            # Same normalisation the rules baseline gets: a right date in another format
+            # ("10/14/2026", "October 14, 2026") is still the right date. Unparseable stays as is.
+            v = _date(str(v)) or v
         out[f] = None if v is None else str(v)
     return out, None
 

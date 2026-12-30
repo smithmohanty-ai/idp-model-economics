@@ -42,6 +42,18 @@ def test_parse_json_fields_normalises_total_and_tolerates_prose():
     assert parse_json_fields("no json")[1] == "no_json"
 
 
+@pytest.mark.parametrize("raw_date", ["2026-10-14", "10/14/2026", "October 14, 2026", "Oct 14, 2026"])
+def test_parse_json_fields_normalises_invoice_date_to_iso(raw_date):
+    fields, err = parse_json_fields(json.dumps({"invoice_date": raw_date}))
+    assert err is None
+    assert fields["invoice_date"] == "2026-10-14"
+
+
+def test_parse_json_fields_keeps_an_unparseable_date_as_given():
+    fields, _ = parse_json_fields('{"invoice_date": "sometime in Q4"}')
+    assert fields["invoice_date"] == "sometime in Q4"
+
+
 class _FakeResp(io.BytesIO):
     def __enter__(self):
         return self
